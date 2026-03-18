@@ -17,14 +17,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,10 +40,12 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -69,6 +75,7 @@ import com.receiptscan.ui.theme.AgingYellow
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
+    onConnectQuickBooks: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -76,14 +83,21 @@ fun SettingsScreen(
 
     var apiKeyInput by remember { mutableStateOf("") }
     var apiKeyVisible by remember { mutableStateOf(false) }
+    var qbClientIdInput by remember { mutableStateOf("") }
+    var qbClientSecretInput by remember { mutableStateOf("") }
+    var qbSecretVisible by remember { mutableStateOf(false) }
     var currencyExpanded by remember { mutableStateOf(false) }
     var categoryExpanded by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
     LaunchedEffect(uiState.claudeApiKey) {
-        if (apiKeyInput.isBlank()) {
-            apiKeyInput = uiState.claudeApiKey
-        }
+        if (apiKeyInput.isBlank()) apiKeyInput = uiState.claudeApiKey
+    }
+    LaunchedEffect(uiState.qbClientId) {
+        if (qbClientIdInput.isBlank()) qbClientIdInput = uiState.qbClientId
+    }
+    LaunchedEffect(uiState.qbClientSecret) {
+        if (qbClientSecretInput.isBlank()) qbClientSecretInput = uiState.qbClientSecret
     }
 
     LaunchedEffect(uiState.error) {
@@ -175,6 +189,124 @@ fun SettingsScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Save API Key")
+                    }
+                }
+            }
+
+            // QuickBooks Integration section
+            SettingsSectionCard(title = "QuickBooks Integration") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val isConnected = uiState.qbAccessToken.isNotBlank() && uiState.qbRealmId.isNotBlank()
+
+                    // Connection status
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isConnected) Icons.Filled.CheckCircle else Icons.Outlined.Business,
+                            contentDescription = null,
+                            tint = if (isConnected) Color(0xFF2CA01C) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = if (isConnected) "Connected (Company ID: ${uiState.qbRealmId})"
+                                   else "Not connected to QuickBooks",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isConnected) Color(0xFF2CA01C) else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Text(
+                        text = "Enter your app credentials from developer.intuit.com to enable direct QuickBooks uploads.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    OutlinedTextField(
+                        value = qbClientIdInput,
+                        onValueChange = { qbClientIdInput = it },
+                        label = { Text("Client ID") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    OutlinedTextField(
+                        value = qbClientSecretInput,
+                        onValueChange = { qbClientSecretInput = it },
+                        label = { Text("Client Secret") },
+                        trailingIcon = {
+                            IconButton(onClick = { qbSecretVisible = !qbSecretVisible }) {
+                                Icon(
+                                    imageVector = if (qbSecretVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                    contentDescription = if (qbSecretVisible) "Hide" else "Show"
+                                )
+                            }
+                        },
+                        visualTransformation = if (qbSecretVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    // Sandbox toggle
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Sandbox Mode", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Use sandbox environment for testing",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = uiState.qbSandboxMode,
+                            onCheckedChange = { viewModel.saveQbSandboxMode(it) }
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                viewModel.saveQbCredentials(qbClientIdInput, qbClientSecretInput)
+                            },
+                            modifier = Modifier.weight(1f),
+                            enabled = !uiState.isSaving && qbClientIdInput.isNotBlank() && qbClientSecretInput.isNotBlank()
+                        ) {
+                            Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Save")
+                        }
+
+                        Button(
+                            onClick = onConnectQuickBooks,
+                            modifier = Modifier.weight(1f),
+                            enabled = uiState.qbClientId.isNotBlank() && uiState.qbClientSecret.isNotBlank()
+                        ) {
+                            Icon(Icons.Outlined.Business, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(if (isConnected) "Reconnect" else "Authorize")
+                        }
+                    }
+
+                    if (isConnected) {
+                        OutlinedButton(
+                            onClick = { viewModel.disconnectQuickBooks() },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Icon(Icons.Filled.LinkOff, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Disconnect QuickBooks")
+                        }
                     }
                 }
             }

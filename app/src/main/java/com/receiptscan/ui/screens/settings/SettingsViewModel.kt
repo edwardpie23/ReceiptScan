@@ -17,6 +17,11 @@ data class SettingsUiState(
     val claudeApiKey: String = "",
     val defaultCurrency: String = "USD",
     val defaultCategory: String = "Other",
+    val qbClientId: String = "",
+    val qbClientSecret: String = "",
+    val qbAccessToken: String = "",
+    val qbRealmId: String = "",
+    val qbSandboxMode: Boolean = true,
     val isSaving: Boolean = false,
     val successMessage: String? = null,
     val error: String? = null
@@ -42,6 +47,24 @@ class SettingsViewModel @Inject constructor(
                 claudeApiKey = apiKey,
                 defaultCurrency = currency,
                 defaultCategory = category
+            )
+        }.launchIn(viewModelScope)
+
+        combine(
+            settingsRepository.qbClientId,
+            settingsRepository.qbClientSecret,
+            settingsRepository.qbAccessToken,
+            settingsRepository.qbRealmId,
+            settingsRepository.qbSandboxMode
+        ) { clientId, clientSecret, accessToken, realmId, sandboxMode ->
+            listOf(clientId, clientSecret, accessToken, realmId, sandboxMode.toString())
+        }.onEach { values ->
+            _uiState.value = _uiState.value.copy(
+                qbClientId = values[0],
+                qbClientSecret = values[1],
+                qbAccessToken = values[2],
+                qbRealmId = values[3],
+                qbSandboxMode = values[4] == "true"
             )
         }.launchIn(viewModelScope)
     }
@@ -82,6 +105,42 @@ class SettingsViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(successMessage = "Category updated")
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(error = "Failed to save: ${e.message}")
+            }
+        }
+    }
+
+    fun saveQbCredentials(clientId: String, clientSecret: String) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isSaving = true)
+            try {
+                settingsRepository.saveQbClientId(clientId.trim())
+                settingsRepository.saveQbClientSecret(clientSecret.trim())
+                _uiState.value = _uiState.value.copy(
+                    isSaving = false,
+                    successMessage = "QuickBooks credentials saved"
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isSaving = false,
+                    error = "Failed to save QB credentials: ${e.message}"
+                )
+            }
+        }
+    }
+
+    fun saveQbSandboxMode(sandbox: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.saveQbSandboxMode(sandbox)
+        }
+    }
+
+    fun disconnectQuickBooks() {
+        viewModelScope.launch {
+            try {
+                settingsRepository.clearQbTokens()
+                _uiState.value = _uiState.value.copy(successMessage = "Disconnected from QuickBooks")
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = "Failed to disconnect: ${e.message}")
             }
         }
     }

@@ -119,6 +119,12 @@ dependencies {
     // Splash Screen
     implementation 'androidx.core:core-splashscreen:1.0.1'
 
+    // Browser Custom Tabs (QuickBooks OAuth flow)
+    implementation 'androidx.browser:browser:1.7.0'
+
+    // OkIo (base64 encoding for QB token exchange)
+    implementation 'com.squareup.okio:okio:3.6.0'
+
     // Testing
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
