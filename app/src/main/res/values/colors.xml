@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary -->
+    <color name="primary">#1565C0</color>
+    <color name="primary_variant">#003C8F</color>
+    <color name="on_primary">#FFFFFF</color>
+
+    <!-- Secondary -->
+    <color name="secondary">#00897B</color>
+    <color name="secondary_variant">#005B4F</color>
+    <color name="on_secondary">#FFFFFF</color>
+
+    <!-- Background -->
+    <color name="background">#F5F5F5</color>
+    <color name="surface">#FFFFFF</color>
+
+    <!-- Aging colors -->
+    <color name="aging_green">#2E7D32</color>
+    <color name="aging_yellow">#F9A825</color>
+    <color name="aging_orange">#E65100</color>
+    <color name="aging_red">#C62828</color>
+
+    <!-- Status -->
+    <color name="success">#2E7D32</color>
+    <color name="warning">#F57F17</color>
+    <color name="error">#B71C1C</color>
+    <color name="info">#01579B</color>
+
+    <!-- Splash -->
+    <color name="splash_background">#1565C0</color>
+</resources>
